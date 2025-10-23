@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Surgical Inventory & Order Management</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the blue/black theme */
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+        }
+        .card-bg {
+            background-color: #1f2937; /* Darker slate gray */
+            border: 1px solid #374151;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* Deeper shadow */
+        }
+        .btn-blue {
+            background-color: #3b82f6; /* Blue-600 */
+            color: white;
+            transition: all 0.2s;
+        }
+        .btn-blue:hover {
+            background-color: #2563eb; /* Blue-700 */
+            transform: translateY(-1px);
+        }
+        .input-style {
+            background-color: #374151 !important;
+            border-color: #4b5563 !important;
+            color: white !important;
+            border-radius: 0.5rem; /* Rounded corners */
+        }
+        /* Style for the main content area to accommodate spacing */
+        .content-section {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+        @media (min-width: 768px) {
+            .content-section-2col {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        /* Style for product list items */
+        .product-item:hover {
+            background-color: #374151;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+
+    <!-- Sticky Navigation Bar -->
+    <nav class="bg-gray-800 shadow-xl sticky top-0 z-50 border-b border-blue-600">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo/Title -->
+                <div class="flex items-center">
+                    <span class="text-2xl font-extrabold text-blue-400 tracking-wider">Surgical Supplies Hub</span>
+                </div>
+                <!-- Nav Links -->
+                <div class="flex space-x-2 sm:space-x-4">
+                    <button onclick="changePage('home')" class="nav-link text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-lg text-sm font-medium transition duration-150">Home</button>
+                    <button onclick="changePage('shop')" class="nav-link text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-lg text-sm font-medium transition duration-150">Product Catalog</button>
+                    <button onclick="changePage('supplier')" class="nav-link text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-lg text-sm font-medium transition duration-150">Supplier Portal</button>
+                    <button onclick="changePage('auth')" class="nav-link text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-lg text-sm font-medium transition duration-150">Sign In / Register</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <div class="max-w-6xl mx-auto p-6 lg:p-10 space-y-8">
+        <!-- API Status Bar (Minimalized for Professional Look) -->
+        <div class="p-3 bg-gray-800 rounded-xl shadow-inner border border-gray-700">
+            <p class="text-xs font-light text-gray-400 flex justify-end items-center">
+                User Status: <span class="ml-2 font-semibold text-sm">Token: <span id="current-token" class="text-green-400">None</span></span>
+            </p>
+        </div>
+        
+        <!-- Page Containers -->
+        
+        <!-- 1. HOME PAGE (Landing Page) -->
+        <div id="page-home" class="page-container">
+            <h2 class="text-5xl font-extrabold text-blue-400 mb-6">Essential Medical & Surgical Supplies</h2>
+            <div class="p-10 card-bg rounded-xl space-y-8">
+                <p class="text-xl text-gray-300">Your trusted source for high-quality surgical goods, disposables, and inventory management solutions. Navigate through the sections below to start shopping or managing stock.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+                    <button onclick="changePage('shop')" class="btn-blue w-full px-6 py-4 rounded-xl font-bold text-lg shadow-md hover:shadow-blue-500/50">
+                        <span class="block text-2xl">🛍️ Shop Products</span> 
+                        <span class="block text-sm font-normal opacity-80">View all products, search inventory, and place orders.</span>
+                    </button>
+                    <button onclick="changePage('supplier')" class="bg-indigo-600 w-full px-6 py-4 rounded-xl font-bold text-lg shadow-md hover:bg-indigo-700 transition duration-150 hover:shadow-indigo-500/50">
+                        <span class="block text-2xl">📦 Supplier Portal</span>
+                        <span class="block text-sm font-normal opacity-80">Add new items and manage stock levels (Login Required).</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. PRODUCT CATALOG PAGE (Customer View) -->
+        <div id="page-shop" class="page-container hidden">
+            <h2 class="text-3xl font-bold text-blue-400 mb-6">Product Catalog & Ordering</h2>
+            <div class="content-section content-section-2col">
+                
+                <!-- Left Column: Search and Product List -->
+                <div class="space-y-6">
+                    <!-- Search Product -->
+                    <div class="p-6 card-bg rounded-xl">
+                        <h5 class="text-xl font-semibold mb-4 text-gray-300">Search Inventory</h5>
+                        <input class="w-full p-3 mb-3 input-style" id="searchKeyword" placeholder="Search by Keyword (e.g., Glove, Mask)">
+                        <button class="bg-gray-600 text-white px-6 py-2 rounded-lg font-semibold w-full mt-2 hover:bg-gray-700 transition duration-150" onclick="searchProduct()">SEARCH</button>
+                    </div>
+
+                    <!-- Get Products -->
+                    <div class="p-6 card-bg rounded-xl">
+                        <h5 class="text-xl font-semibold mb-4 text-indigo-300">Full Product List</h5>
+                        <button class="bg-indigo-600 text-white px-6 py-2 rounded-lg font-semibold mb-4 hover:bg-indigo-700 transition duration-150" onclick="getProducts()">REFRESH CATALOG</button>
+                        <ul id="searchList" class="space-y-3 max-h-96 overflow-y-auto pr-2"></ul>
+                        <ul id="productList" class="space-y-3 max-h-96 overflow-y-auto pr-2"></ul>
+                    </div>
+                </div>
+
+                <!-- Right Column: Place Order -->
+                <div class="p-6 card-bg rounded-xl h-full">
+                    <h5 class="text-xl font-semibold mb-4 text-red-400">Place New Order</h5>
+                    <p class="text-gray-400 mb-4 text-sm">Requires a valid user token. Stock is deducted immediately upon order confirmation.</p>
+                    <input class="w-full p-3 mb-3 input-style" id="orderProductId" placeholder="Product ID (e.g., P001)">
+                    <input class="w-full p-3 mb-3 input-style" id="orderQuantity" type="number" placeholder="Quantity">
+                    <button class="bg-red-600 text-white px-6 py-2 rounded-lg font-semibold w-full mt-4 hover:bg-red-700 transition duration-150" onclick="placeOrder()">SUBMIT ORDER</button>
+                    <p id="orderMsg" class="mt-4 text-sm font-medium"></p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 3. SUPPLIER PORTAL PAGE (Admin View) -->
+        <div id="page-supplier" class="page-container hidden">
+            <h2 class="text-3xl font-bold text-blue-400 mb-6">Supplier & Inventory Portal</h2>
+            <div class="content-section content-section-2col">
+                <!-- Add Product -->
+                <div class="p-6 card-bg rounded-xl">
+                    <h5 class="text-xl font-semibold mb-4 text-yellow-300">Add New Product (Requires Token)</h5>
+                    <input class="w-full p-3 mb-3 input-style" id="productId" placeholder="Product ID (e.g., P001)">
+                    <input class="w-full p-3 mb-3 input-style" id="productName" placeholder="Name">
+                    <input class="w-full p-3 mb-3 input-style" id="productCategory" placeholder="Category">
+                    <input class="w-full p-3 mb-3 input-style" id="productPrice" type="number" placeholder="Price (e.g., 15.50)">
+                    <input class="w-full p-3 mb-3 input-style" id="productStock" type="number" placeholder="Initial Stock Quantity">
+                    <input class="w-full p-3 mb-3 input-style" id="productReorder" type="number" placeholder="Reorder Level">
+                    <button class="bg-yellow-600 text-white px-6 py-2 rounded-lg font-semibold w-full mt-2 hover:bg-yellow-700 transition duration-150" onclick="addProduct()">ADD PRODUCT TO CATALOG</button>
+                    <p id="addProductMsg" class="mt-4 text-sm font-medium"></p>
+                </div>
+                
+                <!-- Placeholder/Dashboard Card -->
+                <div class="p-6 card-bg rounded-xl flex flex-col justify-center items-center text-center">
+                    <h5 class="text-xl font-semibold mb-4 text-indigo-300">Order Management & Reporting</h5>
+                    <svg class="w-16 h-16 text-indigo-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0h6"></path></svg>
+                    <p class="text-gray-400">Future feature: This area will show statistics and manage pending orders.</p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 4. ACCOUNT ACCESS PAGE -->
+        <div id="page-auth" class="page-container hidden">
+            <h2 class="text-3xl font-bold text-blue-400 mb-6">Account Access</h2>
+            <div class="content-section content-section-2col">
+                <!-- Signup -->
+                <div class="p-6 card-bg rounded-xl">
+                    <h5 class="text-xl font-semibold mb-4 text-blue-300">New Account Registration</h5>
+                    <input class="w-full p-3 mb-3 input-style" id="signupName" placeholder="Full Name">
+                    <input class="w-full p-3 mb-3 input-style" id="signupEmail" placeholder="Email Address">
+                    <input class="w-full p-3 mb-3 input-style" id="signupPassword" type="password" placeholder="Password">
+                    <input class="w-full p-3 mb-3 input-style" id="signupRole" value="buyer" placeholder="Account Type (buyer or admin)">
+                    <button class="btn-blue px-6 py-2 rounded-lg font-semibold w-full mt-2" onclick="signup()">REGISTER ACCOUNT</button>
+                    <p id="signupMsg" class="mt-4 text-sm font-medium"></p>
+                </div>
+
+                <!-- Login -->
+                <div class="p-6 card-bg rounded-xl">
+                    <h5 class="text-xl font-semibold mb-4 text-blue-300">Sign In</h5>
+                    <input class="w-full p-3 mb-3 input-style" id="loginEmail" placeholder="Email Address">
+                    <input class="w-full p-3 mb-3 input-style" id="loginPassword" type="password" placeholder="Password">
+                    <button class="bg-green-600 text-white px-6 py-2 rounded-lg font-semibold w-full mt-4 hover:bg-green-700 transition duration-150" onclick="login()">SIGN IN</button>
+                    <p id="loginMsg" class="mt-4 text-sm font-medium"></p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+<script>
+// --- API Configuration ---
+const API_BASE_URL = 'http://127.0.0.1:5001'; 
+let currentToken = localStorage.getItem('jwt_token') || null;
+
+// --- SPA Navigation Logic ---
+// Updated page IDs: home, shop, supplier, auth
+const pageIds = ['page-home', 'page-shop', 'page-supplier', 'page-auth'];
+let currentPage = 'home';
+
+function changePage(targetPage) {
+    currentPage = targetPage;
+    pageIds.forEach(id => {
+        const element = document.getElementById(id);
+        if (id === `page-${targetPage}`) {
+            element.classList.remove('hidden');
+        } else {
+            element.classList.add('hidden');
+        }
+    });
+}
+
+// Helper function to update the token status display
+function updateTokenDisplay(token) {
+    const tokenDisplay = document.getElementById('current-token');
+    if (token) {
+        tokenDisplay.textContent = token.substring(0, 30) + '...';
+        tokenDisplay.classList.remove('text-red-400');
+        tokenDisplay.classList.add('text-green-400');
+    } else {
+        tokenDisplay.textContent = 'None';
+        tokenDisplay.classList.remove('text-green-400');
+        tokenDisplay.classList.add('text-red-400');
+    }
+}
+
+// Helper function to handle fetch requests
+async function makeRequest(endpoint, method = 'GET', body = null, isProtected = false) {
+    const headers = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+    };
+    
+    if (isProtected) {
+        if (!currentToken) {
+            // Determine where to show the error based on the current page context
+            const msgId = currentPage === 'supplier' ? 'addProductMsg' : 'orderMsg';
+            document.getElementById(msgId).textContent = "Error: Please sign in (Sign In / Register tab) to proceed.";
+            document.getElementById(msgId).className = 'mt-4 text-sm font-medium text-red-400';
+            return { error: "No token provided" };
+        }
+        headers['Authorization'] = `Bearer ${currentToken}`;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+            method: method,
+            headers: headers,
+            body: body ? JSON.stringify(body) : null,
+            mode: 'cors',
+        });
+
+        const data = await response.json().catch(() => ({ message: response.statusText, status: response.status }));
+        
+        if (!response.ok) {
+            throw new Error(data.error || data.message || `HTTP error! Status: ${response.status}`);
+        }
+
+        return data;
+
+    } catch (error) {
+        console.error("Fetch Error:", error);
+        return { error: error.message };
+    }
+}
+
+
+// --- API Call Functions ---
+
+async function signup() {
+    const msgElement = document.getElementById('signupMsg');
+    msgElement.textContent = 'Processing...';
+
+    const userData = {
+        name: document.getElementById('signupName').value,
+        email: document.getElementById('signupEmail').value,
+        password: document.getElementById('signupPassword').value,
+        role: document.getElementById('signupRole').value || 'buyer'
+    };
+
+    const result = await makeRequest('/signup', 'POST', userData);
+    
+    if (result.error) {
+        msgElement.className = 'mt-4 text-sm font-medium text-red-400';
+        msgElement.textContent = `Error: ${result.error}`;
+    } else {
+        msgElement.className = 'mt-4 text-sm font-medium text-green-400';
+        msgElement.textContent = result.message + ". Success! Please sign in now.";
+    }
+}
+
+async function login() {
+    const msgElement = document.getElementById('loginMsg');
+    msgElement.textContent = 'Processing...';
+
+    const loginData = {
+        email: document.getElementById('loginEmail').value,
+        password: document.getElementById('loginPassword').value,
+    };
+
+    const result = await makeRequest('/login', 'POST', loginData);
+    
+    if (result.error) {
+        msgElement.className = 'mt-4 text-sm font-medium text-red-400';
+        msgElement.textContent = `Error: ${result.error}`;
+        currentToken = null;
+        localStorage.removeItem('jwt_token');
+        updateTokenDisplay(null);
+    } else {
+        currentToken = result.token;
+        localStorage.setItem('jwt_token', currentToken);
+        updateTokenDisplay(currentToken);
+        msgElement.className = 'mt-4 text-sm font-medium text-green-400';
+        msgElement.textContent = `Sign in successful! Token saved. User ID: ${result.user_id}`;
+    }
+}
+
+async function addProduct() {
+    const msgElement = document.getElementById('addProductMsg');
+    msgElement.textContent = 'Processing...';
+
+    const productData = {
+        product_id: document.getElementById('productId').value,
+        name: document.getElementById('productName').value,
+        category: document.getElementById('productCategory').value,
+        price: parseFloat(document.getElementById('productPrice').value),
+        stock: parseInt(document.getElementById('productStock').value),
+        reorder_level: parseInt(document.getElementById('productReorder').value)
+    };
+    
+    if (isNaN(productData.price) || isNaN(productData.stock) || isNaN(productData.reorder_level)) {
+        msgElement.className = 'mt-4 text-sm font-medium text-red-400';
+        msgElement.textContent = 'Error: Price, Stock, and Reorder Level must be valid numbers.';
+        return;
+    }
+
+    const result = await makeRequest('/add_product', 'POST', productData, true); // true for protected route
+
+    if (result.error) {
+        msgElement.className = 'mt-4 text-sm font-medium text-red-400';
+        msgElement.textContent = `Error: ${result.error}`;
+    } else {
+        msgElement.className = 'mt-4 text-sm font-medium text-green-400';
+        msgElement.textContent = result.message + ". Product added to catalog.";
+    }
+}
+
+// Function to display products, now used for both catalog (shop) and search results
+function displayProducts(products, listId) {
+    const listElement = document.getElementById(listId);
+    listElement.innerHTML = '';
+    
+    if (products.length === 0) {
+        listElement.innerHTML = '<li class="p-3 bg-gray-700 rounded-lg text-gray-400 text-center font-light">No products found matching your request.</li>';
+        return;
+    }
+    
+    products.forEach(p => {
+        const stockColor = p.stock < p.reorder_level ? 'text-red-400' : 'text-green-400';
+        const item = document.createElement('li');
+        item.className = 'product-item p-3 bg-gray-800 rounded-lg border border-gray-700 mb-2 shadow-inner transition duration-150';
+        item.innerHTML = `<div class="flex justify-between items-center">
+                            <p class="font-bold text-blue-300">${p.name} <span class="text-sm font-light text-gray-400">(${p.product_id})</span></p>
+                            <p class="text-lg font-extrabold ${stockColor}">Stock: ${p.stock}</p>
+                          </div>
+                          <p class="text-sm text-gray-400 mt-1">Price: <span class="text-yellow-400">$${p.price.toFixed(2)}</span> | Category: ${p.category}</p>`;
+        listElement.appendChild(item);
+    });
+}
+
+
+async function getProducts() {
+    const listElement = document.getElementById('searchList'); // Use searchList as the main display area for catalog
+    listElement.innerHTML = '<li class="p-3 bg-gray-700 rounded-lg text-blue-400 text-center font-semibold">Fetching inventory data...</li>';
+    
+    const result = await makeRequest('/products', 'GET');
+
+    if (result.error) {
+        listElement.innerHTML = `<li class="p-3 bg-gray-700 rounded-lg text-red-400 text-center">Error fetching products: ${result.error}</li>`;
+    } else {
+        displayProducts(result, 'searchList');
+    }
+}
+
+async function searchProduct() {
+    const listElement = document.getElementById('searchList');
+    listElement.innerHTML = '<li class="p-3 bg-gray-700 rounded-lg text-blue-400 text-center font-semibold">Searching inventory...</li>';
+    
+    const keyword = document.getElementById('searchKeyword').value;
+    const result = await makeRequest(`/search?keyword=${encodeURIComponent(keyword)}`, 'GET');
+
+    if (result.error) {
+        listElement.innerHTML = `<li class="p-3 bg-gray-700 rounded-lg text-red-400 text-center">Error searching: ${result.error}</li>`;
+    } else {
+        displayProducts(result, 'searchList');
+    }
+}
+
+async function placeOrder() {
+    const msgElement = document.getElementById('orderMsg');
+    msgElement.textContent = 'Processing...';
+
+    const orderData = {
+        items: [{
+            product_id: document.getElementById('orderProductId').value,
+            quantity: parseInt(document.getElementById('orderQuantity').value)
+        }]
+    };
+    
+    if (isNaN(orderData.items[0].quantity) || orderData.items[0].quantity <= 0) {
+        msgElement.className = 'mt-4 text-sm font-medium text-red-400';
+        msgElement.textContent = 'Error: Quantity must be a positive number.';
+        return;
+    }
+
+    const result = await makeRequest('/order', 'POST', orderData, true); // true for protected route
+
+    if (result.error) {
+        msgElement.className = 'mt-4 text-sm font-medium text-red-400';
+        msgElement.textContent = `Error placing order: ${result.error}`;
+    } else {
+        msgElement.className = 'mt-4 text-sm font-medium text-green-400';
+        msgElement.textContent = result.message + ". Stock updated successfully. You can refresh the catalog to view changes.";
+        // Automatically refresh product list to show stock update
+        getProducts(); 
+    }
+}
+
+// Initial setup on load
+document.addEventListener('DOMContentLoaded', () => {
+    updateTokenDisplay(currentToken);
+    changePage('home'); // Start on the Home Page
+});
+
+</script>
+</body>
+</html>

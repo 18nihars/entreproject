@@ -1,0 +1,6 @@
+Flask
+pymongo
+flask-bcrypt
+Flask-JWT-Extended
+Flask-CORS
+python-dotenv
